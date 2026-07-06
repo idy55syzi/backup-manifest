@@ -1,0 +1,11 @@
+# Defaults for bin/manifest. Values support ${HOME} and ~ expansion.
+root: "${HOME}"
+algorithm: sha256
+output: "${HOME}/.cache/manifest/index.json"
+report_dir: "${HOME}/.cache/manifest/reports"
+exclude:
+  - ".cache"
+  - ".local/share/Trash"
+  - ".git"
+  - "node_modules"
+  - "Library/Caches"
