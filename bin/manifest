@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+REPO_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd)
+
+# shellcheck source=../lib/manifest.sh
+. "$REPO_ROOT/lib/manifest.sh"
+# shellcheck source=../lib/verify.sh
+. "$REPO_ROOT/lib/verify.sh"
+
+usage() {
+  cat <<'EOF'
+usage: manifest <command> [options]
+
+commands:
+  generate   walk a root and write a checksum manifest
+  verify     check files against a recorded manifest
+  diff       list paths that differ between two manifests
+
+options:
+  -r, --root DIR       directory to scan (default: $HOME)
+  -c, --config FILE    yaml config with defaults
+  -o, --out FILE       manifest path written by generate
+  -m, --manifest FILE  manifest path read by verify and diff
+  -a, --algo NAME      sha256 or sha1 (default: sha256)
+  -h, --help           show this help
+EOF
+}
+
+cmd=${1:-}
+if [[ $# -gt 0 ]]; then
+  shift
+fi
+
+case $cmd in
+  generate|verify|diff) ;;
+  ""|help|-h|--help) usage; exit 0 ;;
+  *) printf 'unknown command: %s\n' "$cmd" >&2; usage >&2; exit 2 ;;
+esac
+
+MANIFEST_ROOT=${HOME:-/}
+MANIFEST_ALGO=sha256
+MANIFEST_CONFIG=""
+MANIFEST_OUTPUT=""
+MANIFEST_INPUT=""
+
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    -r|--root) MANIFEST_ROOT=${2:?--root needs a value}; shift 2 ;;
+    -c|--config) MANIFEST_CONFIG=${2:?--config needs a value}; shift 2 ;;
+    -o|--out) MANIFEST_OUTPUT=${2:?--out needs a value}; shift 2 ;;
+    -m|--manifest) MANIFEST_INPUT=${2:?--manifest needs a value}; shift 2 ;;
+    -a|--algo) MANIFEST_ALGO=${2:?--algo needs a value}; shift 2 ;;
+    -h|--help) usage; exit 0 ;;
+    *) printf 'unknown option: %s\n' "$1" >&2; exit 2 ;;
+  esac
+done
+
+if [[ -n $MANIFEST_CONFIG ]]; then
+  manifest_load_config "$MANIFEST_CONFIG"
+fi
+
+[[ -d $MANIFEST_ROOT ]] || manifest_die "root is not a directory: $MANIFEST_ROOT"
+
+case $cmd in
+  generate)
+    manifest_generate
+    ;;
+  verify)
+    [[ -n $MANIFEST_INPUT ]] || manifest_die "verify needs --manifest"
+    manifest_verify "$MANIFEST_INPUT"
+    ;;
+  diff)
+    [[ -n $MANIFEST_INPUT ]] || manifest_die "diff needs --manifest"
+    manifest_diff "$MANIFEST_INPUT" "${MANIFEST_OUTPUT:-}"
+    ;;
+esac
