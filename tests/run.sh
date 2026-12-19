@@ -66,6 +66,12 @@ else
   ok "verify rejects missing manifest"
 fi
 
+if "$MANIFEST" generate --root "$TMP/home" --algo md5 >/dev/null 2>&1; then
+  bad "unsupported algorithm exits non-zero"
+else
+  ok "unsupported algorithm exits non-zero"
+fi
+
 if [[ $fail -ne 0 ]]; then
   printf '%d checks failed\n' "$fail" >&2
   exit 1
