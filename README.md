@@ -17,6 +17,8 @@ Edge cases worth knowing:
 - the index file itself is skipped when it lives inside the scanned root
 - symlinks are not followed; only regular files are hashed
 - `sha256sum` is preferred, `shasum -a 256` is the fallback
+- `verify` compares against the root given on the command line, not the one
+  stored in the index, so a mounted snapshot can be checked in place
 - exit 2 means bad arguments or an unreadable config, exit 1 means verify failed
 
 ## Usage
